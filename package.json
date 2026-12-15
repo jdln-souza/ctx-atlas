@@ -1,0 +1,21 @@
+{
+  "name": "ctx-atlas",
+  "version": "0.1.0",
+  "description": "Agentic RAG skills for repository context indexing and modular technical references.",
+  "type": "module",
+  "bin": {
+    "ctx-atlas": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jdln-souza/ctx-atlas.git"
+  },
+  "license": "MIT"
+}
