@@ -20,9 +20,11 @@ Keep these runtime behaviors in mind whenever creating or updating `AGENTS.md`:
    (subdirectory files load automatically only when working inside that
    subdirectory). Therefore, when subdirectories have their own `AGENTS.md`, the
    root `AGENTS.md` must explicitly list them in its `Directory Map`.
-2. **Budget Discipline:** Individual rule files cap at `24 KB` and all always-on
-   rules share a `20,000`-token aggregate budget. Keep root `AGENTS.md` <= ~100
-   lines and each subdirectory `AGENTS.md` <= ~50 lines.
+2. **Budget Discipline:** Individual rule files cap at `24 KB` (`24,000` bytes)
+   and all always-on rules share a `20,000`-token aggregate budget. Keep normal
+   readable line breaks (do not minify prose onto single lines). Trigger split
+   review if root `AGENTS.md` approaches **`>= 20 KB`** (or **`~250 lines`**);
+   keep each subdirectory `AGENTS.md` concise (`<= ~50 lines`).
 3. **Zero Destructive Overwrites:** Never overwrite existing human-written
    rules in `AGENTS.md`. Always isolate skill-managed content inside
    `<!-- ctx-atlas:start -->` and `<!-- ctx-atlas:end -->`.
@@ -119,5 +121,5 @@ Verify before concluding:
    exists on disk.
 4. Subdirectory `AGENTS.md` files (if any) contain only local module context and
    are indexed in root `AGENTS.md`.
-5. Each generated/updated `AGENTS.md` stays concise (root <= ~100 lines,
-   sub <= ~50 lines).
+5. Each generated/updated `AGENTS.md` uses readable line breaks and stays
+   within safe limits (root `< 20 KB` / `<= ~250 lines`, sub `<= ~50 lines`).

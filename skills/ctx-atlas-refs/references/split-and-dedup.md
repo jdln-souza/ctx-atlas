@@ -6,11 +6,14 @@ losing facts or duplicating content.
 
 ## Trigger Thresholds
 
-- **`AGENTS.md`:** trigger split analysis at **`>= 16 KB`** (or `> 150 lines`).
-  Never wait for `24 KB` — the runtime truncates individual rule files at
+- **`AGENTS.md`:** trigger split analysis at **`>= 20 KB`** (or **`~250 lines`**).
+  Never wait past `24 KB` — the runtime truncates individual rule files at
   `24,000` bytes and caps all always-on rules at `20,000` tokens combined.
-- **Reference docs (`docs/**/*.md`):** trigger split analysis at **`> ~200 lines`**
-  or **`~24 KB`**.
+- **Reference docs (`docs/**/*.md`):** trigger split analysis at **`> ~430 lines`**
+  or **`~40 KB`** (keeps each file within a single `read_file` window of
+  `800 lines` / `46,080 bytes`).
+- **Formatting:** keep traditional readable line breaks when authoring or
+  updating `.md` files (do not collapse lines to game thresholds).
 
 ## 4-Phase Split & Dedup Protocol
 
@@ -41,14 +44,14 @@ Parse the oversized file by `##` / `###` sections and classify each block:
 
 Apply the `docs/modules/` hierarchy rule:
 
-- Domain with 1 file (`<= ~200 lines` / `~24 KB`) → `docs/modules/<domain>.md`.
-- Domain needing split (`>= 2` derived topics or `> ~200 lines` / `~24 KB`) →
+- Domain with 1 file (`<= ~430 lines` / `~40 KB`) → `docs/modules/<domain>.md`.
+- Domain needing split (`>= 2` derived topics or `> ~430 lines` / `~40 KB`) →
   promote to **`docs/modules/<domain>/`** containing:
   - `INDEX.md` — domain hub with shared concepts/states and routing table to
     every derived doc (high-level relationship map only, no copied details).
   - `<subdomain>.md` / `provider-<name>.md` / `legacy-<api>.md` — owns only its
     own logic plus short cross-links (`← upstream`, `→ downstream`).
-- Apply recursively if a derived file later exceeds `~200 lines` / `~24 KB`
+- Apply recursively if a derived file later exceeds `~430 lines` / `~40 KB`
   (`docs/modules/<domain>/<subdomain>/INDEX.md`).
 
 **Boundary tie-breaker (e.g., `leads` → `vendas`):**
@@ -66,6 +69,6 @@ Confirm before finishing:
    either remains in the parent or lives in exactly one derived owner.
 2. **Zero literal duplication:** shared tables/statuses/auth live in one owner
    only; other files link to it (`[label](./path.md#section)`).
-3. **Targets hit:** `AGENTS.md` `< 16 KB`; each derived doc `<= ~200 lines` / `~24 KB`.
+3. **Targets hit:** `AGENTS.md` `< 20 KB` (`<= ~250 lines`); each derived doc `<= ~430 lines` / `~40 KB`.
 4. **Links valid:** every relative link in `<docs-root>/INDEX.md`, domain hubs,
    and derived files resolves on disk.

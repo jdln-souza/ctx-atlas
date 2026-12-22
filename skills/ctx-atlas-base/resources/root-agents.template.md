@@ -1,7 +1,7 @@
 <!-- ctx-atlas:start -->
 # Project Context — <project-name>
 
-> Maintained by `ctx-atlas-base`. Keep concise (target <= 100 lines, strictly under 24 KB).
+> Maintained by `ctx-atlas-base`. Use readable line breaks; trigger split if approaching `>= 20 KB` / `~250 lines` (runtime caps at `24,000` bytes).
 > Do not delete manual rules outside `ctx-atlas` markers.
 
 ## Objective & Scope

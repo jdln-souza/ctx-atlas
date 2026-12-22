@@ -10,16 +10,18 @@ never collide with `config/`, `testing/`, or `automation/` and never scatter
 loose across `<docs-root>/`.
 
 1. **Flat vs. Folder Promotion (No 1-File Folders):**
-   - **Single small domain** (`<= ~200 lines` / `~24 KB`): keep a single file
+   - **Single small domain** (`<= ~430 lines` / `~40 KB`): keep a single file
      `<docs-root>/modules/<domain>.md`.
-   - **Split domain** (`>= 2` derived topics or `> ~200 lines` / `~24 KB`):
+   - **Split domain** (`>= 2` derived topics or `> ~430 lines` / `~40 KB`):
      promote to **`<docs-root>/modules/<domain>/`** with:
      - `INDEX.md` — domain hub holding shared concepts/states, high-level
        relationships between subdomains, and the routing table.
      - Derived files (`<subdomain>.md`, `provider-<name>.md`, `legacy-<api>.md`)
        — each owns only its own logic plus short links (`← upstream`, `→ downstream`).
-   - **Recursive promotion:** if a derived file later exceeds `~200 lines` /
-     `~24 KB`, promote it to `<domain>/<subdomain>/INDEX.md` + sub-files.
+   - **Recursive promotion:** if a derived file later exceeds `~430 lines` /
+     `~40 KB`, promote it to `<domain>/<subdomain>/INDEX.md` + sub-files.
+   - Write traditional readable markdown with normal line breaks (do not strip
+     newlines to dodge byte limits).
 2. **Separate by Complexity & External Provider:**
    - For multiple external APIs (e.g., Stripe + Asaas + Pix), create **one
      reference per provider** plus a hub/core doc if there is a shared

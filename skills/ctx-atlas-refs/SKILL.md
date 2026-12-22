@@ -1,6 +1,6 @@
 ---
 name: ctx-atlas-refs
-description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) with `modules/` domain separation (file-to-folder promotion on split), conditional config/testing/automation layers, and split/deduplication of oversized `AGENTS.md` (>= 16 KB) or docs (> ~200 lines / ~24 KB). Respects existing doc conventions and keeps references synced when contracts or workflows change.
+description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) with `modules/` domain separation (file-to-folder promotion on split), conditional config/testing/automation layers, and split/deduplication of oversized `AGENTS.md` (>= 20 KB / ~250 lines) or docs (> ~430 lines / ~40 KB). Respects existing doc conventions and keeps references synced when contracts or workflows change.
 ---
 
 # ctx-atlas-refs
@@ -22,8 +22,9 @@ without `AGENTS.md`, using `<docs-root>/INDEX.md` as its primary topic router.
    `testing/`, or `automation/` and never scatter loose across `docs/`.
 3. **Promote Large Domains From File to Folder:** Small domains stay flat
    (`modules/<domain>.md`). When a domain splits (`>= 2` derived topics or
-   `> ~200 lines` / `~24 KB`), promote it to `modules/<domain>/INDEX.md` +
-   derived files (recursively if a subdomain grows too large).
+   `> ~430 lines` / `~40 KB`), promote it to `modules/<domain>/INDEX.md` +
+   derived files (recursively if a subdomain grows too large). Use readable
+   traditional line breaks — never minify markdown onto single lines.
 4. **Conditional Auxiliary Layers:** Only create `config/`, `testing/`, or
    `automation/` references when non-trivial files exist in the repository and
    justify technical analysis.
@@ -59,8 +60,8 @@ Identify which root denominations exist beyond `src/` (e.g., `app/`, `lib/`,
 
 Also check file sizes of any existing `AGENTS.md` and docs under `<docs-root>/`:
 
-- `AGENTS.md >= 16 KB` (or `> 150 lines`) OR any reference doc `> ~200 lines` /
-  `~24 KB` → read [split-and-dedup.md](./references/split-and-dedup.md) before
+- `AGENTS.md >= 20 KB` (or `> ~250 lines`) OR any reference doc `> ~430 lines` /
+  `~40 KB` → read [split-and-dedup.md](./references/split-and-dedup.md) before
   creating or editing docs.
 
 Load the corresponding layer guide from `./references/` **only for layers proven
@@ -136,8 +137,8 @@ Whenever `ctx-atlas-refs` is active during code, config, test, or script work:
    - Required env vars, infra/CI pipelines, or deployment behavior.
    - Test suite commands, shared fixtures/mocks, or prerequisites.
    - Standalone scripts, crons, workers, migrations, or side-effect risks.
-3. Check whether an edited `AGENTS.md` reached `>= 16 KB` or a doc exceeded
-   `~200 lines` / `~24 KB`; if so, apply
+3. Check whether an edited `AGENTS.md` reached `>= 20 KB` (`~250 lines`) or a
+   doc exceeded `~430 lines` / `~40 KB`; if so, apply
    [split-and-dedup.md](./references/split-and-dedup.md).
 4. **Skip updates** for internal refactors, formatting changes, or bugfixes that
    leave contracts, flows, and operational behavior intact.
