@@ -1,6 +1,6 @@
 ---
 name: ctx-atlas-refs
-description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) for complex code domains, multi-provider APIs, and conditional config, testing, and automation layers. Respects existing project doc conventions, avoids trivial file-by-file dumps, loads domain guides on demand, and keeps references synced when contracts or workflows change.
+description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) with `modules/` domain separation (file-to-folder promotion on split), conditional config/testing/automation layers, and split/deduplication of oversized `AGENTS.md` (>= 16 KB) or docs (> ~200 lines / ~24 KB). Respects existing doc conventions and keeps references synced when contracts or workflows change.
 ---
 
 # ctx-atlas-refs
@@ -17,15 +17,19 @@ without `AGENTS.md`, using `<docs-root>/INDEX.md` as its primary topic router.
 1. **Respect Existing `docs/` Conventions:** Inspect existing documentation
    directories before creating anything. Never create a competing folder or
    break local formatting rules.
-2. **Slice by Complexity Boundary, Not by File:** Document high-complexity
-   domains, critical business modules (e.g., payments, auth, state machines),
-   separate external API providers (`provider-stripe.md`, `provider-asaas.md`),
-   and critical system automations. Skip trivial helpers and plain CRUDs.
-3. **Conditional Auxiliary Layers:** Only create `config/`, `testing/`, or
+2. **Always Keep Business Domains Under `modules/`:** Keep code/domain docs
+   inside `<docs-root>/modules/` so they never collide with `config/`,
+   `testing/`, or `automation/` and never scatter loose across `docs/`.
+3. **Promote Large Domains From File to Folder:** Small domains stay flat
+   (`modules/<domain>.md`). When a domain splits (`>= 2` derived topics or
+   `> ~200 lines` / `~24 KB`), promote it to `modules/<domain>/INDEX.md` +
+   derived files (recursively if a subdomain grows too large).
+4. **Conditional Auxiliary Layers:** Only create `config/`, `testing/`, or
    `automation/` references when non-trivial files exist in the repository and
    justify technical analysis.
-4. **Pointers Over Code Dumps:** Reference `path#symbol` (or `path:Lstart-Lend`)
-   and explain contracts/flows; never paste long code blocks that go stale.
+5. **Single Source of Truth & Pointers Over Dumps:** Each technical fact lives
+   in one owner file only; other docs link to it. Reference `path#symbol` (or
+   `path:Lstart-Lend`) — never paste long code blocks that go stale.
 
 ## Mandatory 5-Step Workflow
 
@@ -43,7 +47,7 @@ Check the workspace root for existing documentation folders (`docs/`,
   references in `docs/refs/` (`docs/refs/INDEX.md`) so product docs and
   engineering references never collide.
 
-### Step 2: Inventory Layers & Gate Conditional Guides
+### Step 2: Inventory Layers, Size Check & Gate Conditional Guides
 
 List 1–2 top levels of the repository (`Get-ChildItem`, `ls`), ignoring
 `node_modules`, `.venv`, `.git`, `dist`, `build`, `target`, `__pycache__`.
@@ -53,8 +57,14 @@ Identify which root denominations exist beyond `src/` (e.g., `app/`, `lib/`,
 `deploy/`, `.github/`, `tests/`, `e2e/`, `scripts/`, `tools/`, `jobs/`,
 `migrations/`, `schemas/`).
 
-Load the corresponding guide from `./references/` **only for layers proven to
-exist with non-trivial complexity**:
+Also check file sizes of any existing `AGENTS.md` and docs under `<docs-root>/`:
+
+- `AGENTS.md >= 16 KB` (or `> 150 lines`) OR any reference doc `> ~200 lines` /
+  `~24 KB` → read [split-and-dedup.md](./references/split-and-dedup.md) before
+  creating or editing docs.
+
+Load the corresponding layer guide from `./references/` **only for layers proven
+to exist with non-trivial complexity**:
 
 - Complex code modules, domains, or multiple external providers → read
   [modules.md](./references/modules.md)
@@ -72,10 +82,11 @@ absent or trivial.
 
 Use narrow searches before opening implementation files:
 
-1. **Discover boundaries & providers:** Use `rg` to locate exported module
-   surfaces, external HTTP/SDK clients, webhook handlers, env lookups
-   (`process.env`, `os.getenv`, `os.environ`, `Env::var`), cron/queue
-   decorators, and test commands (`package.json`, `pyproject.toml`, `Makefile`).
+1. **Discover boundaries & providers:** Use `rg` (or `Select-String` / grep) to
+   locate exported module surfaces, external HTTP/SDK clients, webhook handlers,
+   env lookups (`process.env`, `os.getenv`, `os.environ`, `Env::var`),
+   cron/queue decorators, and test commands (`package.json`, `pyproject.toml`,
+   `Makefile`).
 2. **Read contracts, not everything:** Read interfaces, schemas, route tables,
    config loaders, and entry functions only as needed to document inputs,
    outputs, invariants, and side effects.
@@ -87,9 +98,12 @@ Use narrow searches before opening implementation files:
 
 1. Create or update `<docs-root>/INDEX.md` using
    [index.template.md](./resources/index.template.md) so an agent can jump
-   straight to the right domain file in one lookup.
+   straight to the right domain file or domain hub (`modules/<domain>/INDEX.md`)
+   in one lookup.
 2. Create or update only the needed files under:
-   - `modules/` (use/contract docs for complex modules & separate providers)
+   - `modules/` — flat `<domain>.md` when small; `modules/<domain>/INDEX.md` +
+     derived files (`<subdomain>.md`, `provider-<name>.md`, `legacy-<api>.md`)
+     when split.
    - `config/` *(conditional)*
    - `testing/` *(conditional)*
    - `automation/` *(conditional)*
@@ -102,6 +116,7 @@ Use narrow searches before opening implementation files:
 ## Technical References (`docs/`)
 - Topic router: [<docs-root>/INDEX.md](./<docs-root>/INDEX.md)
 - Open only the domain/layer doc relevant to the task before deep-reading code.
+- Sync rule: if a task changes public contracts, external providers/webhooks, required envs/infra, test suites/fixtures, or critical scripts/jobs, update only the matching doc (and `INDEX.md` if added/removed/split).
 <!-- ctx-atlas-refs:end -->
 ```
 
@@ -113,14 +128,18 @@ self-contained under `<docs-root>/`.
 Whenever `ctx-atlas-refs` is active during code, config, test, or script work:
 
 1. Run `git status --short` before concluding.
-2. Update **only** the affected reference file(s) (and `<docs-root>/INDEX.md` if
-   a domain file was added, removed, or renamed) whenever a change alters:
+2. Update **only** the affected reference file(s) (and `<docs-root>/INDEX.md` /
+   domain `INDEX.md` if a file was added, removed, renamed, or promoted to a
+   folder) whenever a change alters:
    - Public module contracts, state transitions, or data flows.
    - External API/provider integrations, webhooks, or error mappings.
    - Required env vars, infra/CI pipelines, or deployment behavior.
    - Test suite commands, shared fixtures/mocks, or prerequisites.
    - Standalone scripts, crons, workers, migrations, or side-effect risks.
-3. **Skip updates** for internal refactors, formatting changes, or bugfixes that
+3. Check whether an edited `AGENTS.md` reached `>= 16 KB` or a doc exceeded
+   `~200 lines` / `~24 KB`; if so, apply
+   [split-and-dedup.md](./references/split-and-dedup.md).
+4. **Skip updates** for internal refactors, formatting changes, or bugfixes that
    leave contracts, flows, and operational behavior intact.
 
 ## Validation Checklist
@@ -129,11 +148,11 @@ Before finishing:
 
 1. Existing `docs/` conventions (if any) were respected without creating
    conflicting folders.
-2. No empty or trivial `config/`, `testing/`, or `automation/` docs were
+2. All domain/module docs live inside `<docs-root>/modules/` (flat only when
+   small; promoted to `modules/<domain>/INDEX.md` + derived files when split).
+3. No empty or trivial `config/`, `testing/`, or `automation/` docs were
    created.
-3. Complex providers/subdomains are separated cleanly instead of crammed into
-   one giant doc.
-4. Every file path and symbol pointer cited in `<docs-root>/` exists on disk,
-   and no secret values were written.
+4. No duplicated facts across derived docs; every file path, relative link, and
+   symbol pointer resolves on disk, and no secret values were written.
 5. If root `AGENTS.md` existed, only the `<!-- ctx-atlas-refs:start/end -->`
-   block was added/updated.
+   block was added/updated (and manual text was never moved without approval).

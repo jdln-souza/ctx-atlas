@@ -3,21 +3,40 @@
 Load this guide when documenting complex application modules (`src/`, `app/`,
 `lib/`, `pkg/`, `internal/`, `packages/*`, etc.) or multi-provider integrations.
 
-## Splitting Rules
+## Hierarchy & Splitting Rules (Under `<docs-root>/modules/`)
 
-1. **Separate by Complexity & External Provider:**
-   - If a system integrates multiple external APIs (e.g., Stripe + Asaas + Pix,
-     or multiple LLM/SMS/auth providers), create **one reference per provider**
-     plus a shared core doc if there is a common orchestrator/interface (e.g.,
-     `payments-core.md`, `provider-stripe.md`, `provider-asaas.md`).
-2. **Focus on High-Risk / Non-Obvious Logic:**
+Always place business/code domain docs inside `<docs-root>/modules/` so they
+never collide with `config/`, `testing/`, or `automation/` and never scatter
+loose across `<docs-root>/`.
+
+1. **Flat vs. Folder Promotion (No 1-File Folders):**
+   - **Single small domain** (`<= ~200 lines` / `~24 KB`): keep a single file
+     `<docs-root>/modules/<domain>.md`.
+   - **Split domain** (`>= 2` derived topics or `> ~200 lines` / `~24 KB`):
+     promote to **`<docs-root>/modules/<domain>/`** with:
+     - `INDEX.md` — domain hub holding shared concepts/states, high-level
+       relationships between subdomains, and the routing table.
+     - Derived files (`<subdomain>.md`, `provider-<name>.md`, `legacy-<api>.md`)
+       — each owns only its own logic plus short links (`← upstream`, `→ downstream`).
+   - **Recursive promotion:** if a derived file later exceeds `~200 lines` /
+     `~24 KB`, promote it to `<domain>/<subdomain>/INDEX.md` + sub-files.
+2. **Separate by Complexity & External Provider:**
+   - For multiple external APIs (e.g., Stripe + Asaas + Pix), create **one
+     reference per provider** plus a hub/core doc if there is a shared
+     orchestrator (`modules/payments/INDEX.md`, `provider-stripe.md`,
+     `provider-asaas.md`).
+   - Isolate legacy third-party integrations into `legacy-<api>.md` so quirks
+     and workarounds do not pollute modern domain docs.
+3. **Focus on High-Risk / Non-Obvious Logic:**
    - Prioritize billing, auth/permissions, state machines, queues, webhook
      idempotency, rate limiting, and cross-service orchestration.
    - Do **not** create docs for simple DTOs, formatters, or thin CRUD endpoints.
-3. **Keep Size Bounded:** Target 60–120 lines per module reference. If a single
-   doc grows past ~150 lines, split by sub-domain.
+4. **No Duplicated Context:**
+   - Cross-domain context lives in the domain hub (`INDEX.md`); derived files
+     never recopy sibling logic. See [split-and-dedup.md](./split-and-dedup.md)
+     when splitting oversized files.
 
-## Standard Section Layout (`<docs-root>/modules/<topic>.md`)
+## Standard Section Layout (`<docs-root>/modules/<domain>.md` or `<domain>/<topic>.md`)
 
 ```markdown
 # Module: <Domain or Provider Name>
