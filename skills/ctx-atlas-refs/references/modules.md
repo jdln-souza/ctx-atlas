@@ -9,17 +9,20 @@ Always place business/code domain docs inside `<docs-root>/modules/` so they
 never collide with `config/`, `testing/`, or `automation/` and never scatter
 loose across `<docs-root>/`.
 
-1. **Flat vs. Folder Promotion (No 1-File Folders):**
-   - **Single small domain** (`<= ~430 lines` / `~40 KB`): keep a single file
+1. **Semantic Promotion First (No 1-File Folders):**
+   - **Single cohesive domain** (stays small and single-purpose): keep one file
      `<docs-root>/modules/<domain>.md`.
-   - **Split domain** (`>= 2` derived topics or `> ~430 lines` / `~40 KB`):
-     promote to **`<docs-root>/modules/<domain>/`** with:
+   - **Split domain** (distinct subdomains, multiple external providers,
+     isolated legacy API quirks, distinct stack/security boundaries, or
+     `> ~430 lines` / `~40 KB`): promote to **`<docs-root>/modules/<domain>/`**
+     with:
      - `INDEX.md` — domain hub holding shared concepts/states, high-level
        relationships between subdomains, and the routing table.
      - Derived files (`<subdomain>.md`, `provider-<name>.md`, `legacy-<api>.md`)
        — each owns only its own logic plus short links (`← upstream`, `→ downstream`).
-   - **Recursive promotion:** if a derived file later exceeds `~430 lines` /
-     `~40 KB`, promote it to `<domain>/<subdomain>/INDEX.md` + sub-files.
+   - **Recursive promotion:** apply the same semantic trigger (or `> ~430 lines`
+     / `~40 KB` read-window ceiling) recursively to promote
+     `<domain>/<subdomain>/INDEX.md` + sub-files.
    - Write traditional readable markdown with normal line breaks (do not strip
      newlines to dodge byte limits).
 2. **Separate by Complexity & External Provider:**

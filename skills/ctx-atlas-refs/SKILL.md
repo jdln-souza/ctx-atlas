@@ -1,6 +1,6 @@
 ---
 name: ctx-atlas-refs
-description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) with `modules/` domain separation (file-to-folder promotion on split), conditional config/testing/automation layers, and split/deduplication of oversized `AGENTS.md` (>= 20 KB / ~250 lines) or docs (> ~430 lines / ~40 KB). Respects existing doc conventions and keeps references synced when contracts or workflows change.
+description: Builds and maintains modular technical reference docs under `docs/` (or `docs/refs/` when product docs already exist) with `modules/` domain separation (file-to-folder promotion on semantic split), conditional config/testing/automation layers, and split/deduplication when offloading oversized `AGENTS.md` (flagged by `ctx-atlas-base`) or splitting complex domains. Respects existing doc conventions and keeps references synced when contracts or workflows change.
 ---
 
 # ctx-atlas-refs
@@ -20,11 +20,13 @@ without `AGENTS.md`, using `<docs-root>/INDEX.md` as its primary topic router.
 2. **Always Keep Business Domains Under `modules/`:** Keep code/domain docs
    inside `<docs-root>/modules/` so they never collide with `config/`,
    `testing/`, or `automation/` and never scatter loose across `docs/`.
-3. **Promote Large Domains From File to Folder:** Small domains stay flat
-   (`modules/<domain>.md`). When a domain splits (`>= 2` derived topics or
-   `> ~430 lines` / `~40 KB`), promote it to `modules/<domain>/INDEX.md` +
-   derived files (recursively if a subdomain grows too large). Use readable
-   traditional line breaks — never minify markdown onto single lines.
+3. **Promote Domains by Semantic Trigger First (File → Folder):** Small cohesive
+   domains stay flat (`modules/<domain>.md`). Promote to
+   `modules/<domain>/INDEX.md` + derived files whenever a domain spans distinct
+   semantic boundaries — separate subdomains, multiple external API providers,
+   legacy third-party quirks, distinct operational risks/stacks — or exceeds
+   `~430 lines` / `~40 KB` (recursively if a subdomain splits further). Use
+   readable traditional line breaks — never minify markdown onto single lines.
 4. **Conditional Auxiliary Layers:** Only create `config/`, `testing/`, or
    `automation/` references when non-trivial files exist in the repository and
    justify technical analysis.
@@ -48,7 +50,7 @@ Check the workspace root for existing documentation folders (`docs/`,
   references in `docs/refs/` (`docs/refs/INDEX.md`) so product docs and
   engineering references never collide.
 
-### Step 2: Inventory Layers, Size Check & Gate Conditional Guides
+### Step 2: Inventory Layers, Semantic Split Check & Gate Conditional Guides
 
 List 1–2 top levels of the repository (`Get-ChildItem`, `ls`), ignoring
 `node_modules`, `.venv`, `.git`, `dist`, `build`, `target`, `__pycache__`.
@@ -58,11 +60,12 @@ Identify which root denominations exist beyond `src/` (e.g., `app/`, `lib/`,
 `deploy/`, `.github/`, `tests/`, `e2e/`, `scripts/`, `tools/`, `jobs/`,
 `migrations/`, `schemas/`).
 
-Also check file sizes of any existing `AGENTS.md` and docs under `<docs-root>/`:
+Read [split-and-dedup.md](./references/split-and-dedup.md) when:
 
-- `AGENTS.md >= 20 KB` (or `> ~250 lines`) OR any reference doc `> ~430 lines` /
-  `~40 KB` → read [split-and-dedup.md](./references/split-and-dedup.md) before
-  creating or editing docs.
+- Offloading an `AGENTS.md` flagged as overflowing by `ctx-atlas-base` (or the
+  user) — `ctx-atlas-base` owns the `AGENTS.md` size safety net; or
+- Any domain mixes distinct semantic contexts (multiple providers, legacy APIs,
+  separate subdomains) or exceeds `~430 lines` / `~40 KB`.
 
 Load the corresponding layer guide from `./references/` **only for layers proven
 to exist with non-trivial complexity**:
@@ -137,9 +140,10 @@ Whenever `ctx-atlas-refs` is active during code, config, test, or script work:
    - Required env vars, infra/CI pipelines, or deployment behavior.
    - Test suite commands, shared fixtures/mocks, or prerequisites.
    - Standalone scripts, crons, workers, migrations, or side-effect risks.
-3. Check whether an edited `AGENTS.md` reached `>= 20 KB` (`~250 lines`) or a
-   doc exceeded `~430 lines` / `~40 KB`; if so, apply
-   [split-and-dedup.md](./references/split-and-dedup.md).
+3. Check whether a touched domain now spans distinct semantic contexts (new
+   provider, legacy quirk, separate subdomain) or exceeded `~430 lines` /
+   `~40 KB`; if so, apply [split-and-dedup.md](./references/split-and-dedup.md).
+   (`AGENTS.md` size monitoring stays in `ctx-atlas-base`.)
 4. **Skip updates** for internal refactors, formatting changes, or bugfixes that
    leave contracts, flows, and operational behavior intact.
 

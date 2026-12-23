@@ -4,14 +4,23 @@ Load this guide when an existing `AGENTS.md` or reference doc exceeds safe size
 thresholds and must be split into derived docs under `docs/modules/` without
 losing facts or duplicating content.
 
-## Trigger Thresholds
+## When to Trigger Split & Deduplication
 
-- **`AGENTS.md`:** trigger split analysis at **`>= 20 KB`** (or **`~250 lines`**).
-  Never wait past `24 KB` — the runtime truncates individual rule files at
-  `24,000` bytes and caps all always-on rules at `20,000` tokens combined.
-- **Reference docs (`docs/**/*.md`):** trigger split analysis at **`> ~430 lines`**
-  or **`~40 KB`** (keeps each file within a single `read_file` window of
-  `800 lines` / `46,080 bytes`).
+1. **Semantic triggers (primary — applies regardless of file size):**
+   - **Distinct stack / runtime / toolchain** mixed in one doc.
+   - **Distinct security or operational risk** (e.g., production crons,
+     migrations, hardware scripts).
+   - **Separate subdomains or isolated workspaces** that are worked on
+     independently (e.g., `vendas`, `leads`, `indicacoes`).
+   - **External providers or legacy API quirks** (`provider-<name>.md`,
+     `legacy-<api>.md`) that would pollute modern domain work.
+2. **Offload from `AGENTS.md`:** `ctx-atlas-base` owns the `AGENTS.md` size
+   safety net (`>= 20 KB` / `~250 lines` before the `24,000`-byte runtime cap).
+   Run this protocol when `ctx-atlas-base` (or the user) flags an `AGENTS.md`
+   to offload deep references into `docs/`.
+3. **Reference doc readability ceiling (secondary):** `docs/**/*.md` exceeding
+   `~430 lines` / `~40 KB` (keeps each file within a single `read_file` window
+   of `800 lines` / `46,080 bytes`).
 - **Formatting:** keep traditional readable line breaks when authoring or
   updating `.md` files (do not collapse lines to game thresholds).
 
@@ -69,6 +78,8 @@ Confirm before finishing:
    either remains in the parent or lives in exactly one derived owner.
 2. **Zero literal duplication:** shared tables/statuses/auth live in one owner
    only; other files link to it (`[label](./path.md#section)`).
-3. **Targets hit:** `AGENTS.md` `< 20 KB` (`<= ~250 lines`); each derived doc `<= ~430 lines` / `~40 KB`.
+3. **Targets hit:** each derived doc stays focused on one semantic owner (and
+   within `~430 lines` / `~40 KB` for single-call reads). `AGENTS.md` overflow
+   verification belongs to `ctx-atlas-base`.
 4. **Links valid:** every relative link in `<docs-root>/INDEX.md`, domain hubs,
    and derived files resolves on disk.

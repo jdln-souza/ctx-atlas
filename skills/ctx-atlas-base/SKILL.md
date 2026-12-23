@@ -20,11 +20,14 @@ Keep these runtime behaviors in mind whenever creating or updating `AGENTS.md`:
    (subdirectory files load automatically only when working inside that
    subdirectory). Therefore, when subdirectories have their own `AGENTS.md`, the
    root `AGENTS.md` must explicitly list them in its `Directory Map`.
-2. **Budget Discipline:** Individual rule files cap at `24 KB` (`24,000` bytes)
-   and all always-on rules share a `20,000`-token aggregate budget. Keep normal
-   readable line breaks (do not minify prose onto single lines). Trigger split
-   review if root `AGENTS.md` approaches **`>= 20 KB`** (or **`~250 lines`**);
-   keep each subdirectory `AGENTS.md` concise (`<= ~50 lines`).
+2. **Budget Discipline (Size Safety Net — Owned by `ctx-atlas-base`):**
+   Individual rule files cap at `24 KB` (`24,000` bytes) and all always-on
+   rules share a `20,000`-token aggregate budget. Keep normal readable line
+   breaks (do not minify prose onto single lines). If root `AGENTS.md` approaches
+   **`>= 20 KB`** (or **`~250 lines`**) as features grow, flag it and offload
+   deep module/domain references to `docs/` using `ctx-atlas-refs` — never dump
+   deep reference prose into subdirectory `AGENTS.md` files. Keep each
+   subdirectory `AGENTS.md` concise (`<= ~50 lines`).
 3. **Zero Destructive Overwrites:** Never overwrite existing human-written
    rules in `AGENTS.md`. Always isolate skill-managed content inside
    `<!-- ctx-atlas:start -->` and `<!-- ctx-atlas:end -->`.
@@ -37,7 +40,17 @@ Before deep inspection or writing any file, determine which mode applies:
 
 - **`root-only`:** Create/update only `./AGENTS.md` at the repository root.
 - **`root+subs`:** Create/update `./AGENTS.md` plus `AGENTS.md` inside specific,
-  high-value domain subdirectories only (never every folder indiscriminately).
+  high-value subdirectories chosen by **semantic triggers** (never by file size
+  alone and never every folder indiscriminately). Create a subdirectory
+  `AGENTS.md` when a directory has any of:
+  1. **Distinct stack / runtime / toolchain** (e.g., `api/` Python vs `web/`
+     Node vs `cpp/` CMake).
+  2. **Distinct security or operational risk** (e.g., `infra/`, `deploy/`,
+     `cron/`, `migrations/`, `scripts/` touching production or hardware).
+  3. **Isolated workspace or domain** (e.g., monorepo `apps/*`, `packages/*`,
+     or an area worked on independently without the rest of the repo).
+  4. **Exclusive or conflicting local rules** (conventions, test commands, or
+     architecture that do not apply to sibling directories).
 
 If the user did not explicitly choose `root-only` vs `root+subs`, inspect 1–2
 directory levels first and ask or confirm the target mode and directory list
@@ -108,6 +121,10 @@ Whenever `ctx-atlas-base` is active during code or structural work:
 3. **Do not update** for internal bugfixes, formatting tweaks, or private
    refactors that leave entrypoints, module boundaries, directory roles, and
    objectives unchanged.
+4. **Overflow handoff to `ctx-atlas-refs`:** If root `AGENTS.md` approaches
+   `>= 20 KB` (or `~250 lines`) after structural updates, recommend moving deep
+   module details, external provider docs, and legacy quirks into `docs/` via
+   `ctx-atlas-refs` rather than expanding `AGENTS.md`.
 
 ## Validation Checklist
 

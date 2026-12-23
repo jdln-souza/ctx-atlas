@@ -1,7 +1,7 @@
 <!-- ctx-atlas:start -->
 # Project Context — <project-name>
 
-> Maintained by `ctx-atlas-base`. Use readable line breaks; trigger split if approaching `>= 20 KB` / `~250 lines` (runtime caps at `24,000` bytes).
+> Maintained by `ctx-atlas-base`. Use readable line breaks; if approaching `>= 20 KB` / `~250 lines` (runtime caps at `24,000` bytes), offload deep module references to `docs/` via `ctx-atlas-refs`.
 > Do not delete manual rules outside `ctx-atlas` markers.
 
 ## Objective & Scope
