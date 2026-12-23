@@ -8,6 +8,94 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SKILLS_ROOT = path.resolve(__dirname, "..", "skills");
 
+// Mirrors the skills.sh (vercel-labs/skills) multi-agent path convention
+// while always performing physical copies (no symlinks/junctions).
+const AGENTS = {
+  agents: {
+    label: "Universal (.agents)",
+    projectDir: ".agents/skills",
+    globalDir: ".agents/skills",
+    detectGlobal: ".agents",
+  },
+  antigravity: {
+    label: "Antigravity (agy)",
+    aliases: ["agy"],
+    projectDir: ".agents/skills",
+    globalDir: ".gemini/config/skills",
+    detectGlobal: ".gemini/config",
+  },
+  "claude-code": {
+    label: "Claude Code",
+    aliases: ["claude"],
+    projectDir: ".claude/skills",
+    globalDir: ".claude/skills",
+    detectGlobal: ".claude",
+  },
+  cursor: {
+    label: "Cursor",
+    projectDir: ".cursor/skills",
+    globalDir: ".cursor/skills",
+    detectGlobal: ".cursor",
+  },
+  codex: {
+    label: "OpenAI Codex",
+    projectDir: ".codex/skills",
+    globalDir: ".codex/skills",
+    detectGlobal: ".codex",
+  },
+  "gemini-cli": {
+    label: "Gemini CLI",
+    aliases: ["gemini"],
+    projectDir: ".gemini/skills",
+    globalDir: ".gemini/skills",
+    detectGlobal: ".gemini",
+  },
+  "github-copilot": {
+    label: "GitHub Copilot",
+    aliases: ["copilot"],
+    projectDir: ".github/skills",
+    globalDir: ".github/skills",
+    detectGlobal: ".github",
+  },
+  windsurf: {
+    label: "Windsurf",
+    projectDir: ".windsurf/skills",
+    globalDir: ".windsurf/skills",
+    detectGlobal: ".windsurf",
+  },
+  cline: {
+    label: "Cline",
+    projectDir: ".cline/skills",
+    globalDir: ".cline/skills",
+    detectGlobal: ".cline",
+  },
+  roo: {
+    label: "Roo Code",
+    projectDir: ".roo/skills",
+    globalDir: ".roo/skills",
+    detectGlobal: ".roo",
+  },
+  opencode: {
+    label: "OpenCode",
+    projectDir: ".config/opencode/skills",
+    globalDir: ".config/opencode/skills",
+    detectGlobal: ".config/opencode",
+  },
+};
+
+function buildAliasMap() {
+  const map = new Map();
+  for (const [id, spec] of Object.entries(AGENTS)) {
+    map.set(id, id);
+    for (const alias of spec.aliases ?? []) {
+      map.set(alias, id);
+    }
+  }
+  return map;
+}
+
+const AGENT_ALIASES = buildAliasMap();
+
 function discoverSkills() {
   if (!fs.existsSync(SKILLS_ROOT)) {
     return [];
@@ -20,25 +108,42 @@ function discoverSkills() {
     .sort();
 }
 
+function printAgents() {
+  console.log("Supported agent targets:\n");
+  for (const [id, spec] of Object.entries(AGENTS)) {
+    const aliasText = spec.aliases?.length ? ` (aliases: ${spec.aliases.join(", ")})` : "";
+    console.log(`  ${id.padEnd(16)} ${spec.label}${aliasText}`);
+    console.log(`                   project: ./${spec.projectDir} | global: ~/${spec.globalDir}`);
+  }
+}
+
 function printHelp(available) {
-  console.log(`ctx-atlas - Install ctx-atlas skills (Node/Bun, physical copy)
+  console.log(`ctx-atlas - Install ctx-atlas skills across CLI agents (Node/Bun, physical copy)
 
 Usage:
-  ctx-atlas --global [--only <names>] [--dry-run]
-  ctx-atlas --project [--only <names>] [--dry-run]
+  ctx-atlas --global [--agent <list|all|detect>] [--only <names>] [--dry-run]
+  ctx-atlas --project [--agent <list|all|detect>] [--only <names>] [--dry-run]
   ctx-atlas --dir <path> [--only <names>] [--dry-run]
-  ctx-atlas --remove (--global | --project | --dir <path>) [--only <names>]
+  ctx-atlas --remove (--global | --project | --dir <path>) [--agent <list|all|detect>] [--only <names>]
   ctx-atlas --list
+  ctx-atlas --list-agents
 
 Options:
-  -g, --global       Target ~/.agents/skills
-  -p, --project      Target ./.agents/skills (current working directory)
-      --dir <path>   Custom target skills directory
-      --only <list>  Comma-separated skill names or suffixes (e.g. base,refs)
-      --remove       Uninstall selected skills from target directory
-      --dry-run      Print planned actions without writing or deleting files
-  -l, --list         List bundled skills
-  -h, --help         Show this help
+  -g, --global            Install globally (under user home)
+  -p, --project           Install in current working directory
+  -a, --agent <list>      Comma-separated agents, "all", or "detect" (default: agents)
+      --detect            Shortcut for --agent detect (matches existing agent config dirs)
+      --dir <path>        Custom target skills directory (ignores --agent)
+      --only <list>       Comma-separated skill names or suffixes (e.g. base,refs)
+      --remove            Uninstall selected skills from target directories
+      --dry-run           Print planned actions without writing or deleting files
+  -l, --list              List bundled skills
+      --list-agents       List supported CLI agent targets and paths
+  -h, --help              Show this help
+
+Via vercel-labs/skills (skills.sh) ecosystem:
+  npx skills add jdln-souza/ctx-atlas --copy
+  npx skills add jdln-souza/ctx-atlas --agent claude-code --copy -g
 
 Bundled skills:
 ${available.map((s) => `  - ${s}`).join("\n") || "  (none)"}`);
@@ -49,10 +154,13 @@ function parseArgs(argv) {
     global: false,
     project: false,
     dir: null,
+    agents: [],
+    detect: false,
     only: [],
     remove: false,
     dryRun: false,
     list: false,
+    listAgents: false,
     help: false,
   };
 
@@ -66,6 +174,17 @@ function parseArgs(argv) {
       const next = argv[++i];
       if (!next) throw new Error("--dir requires a path argument");
       opts.dir = path.resolve(next);
+    } else if (arg === "-a" || arg === "--agent" || arg === "--agents") {
+      const next = argv[++i];
+      if (!next) throw new Error("--agent requires one or more agent names (or all/detect)");
+      opts.agents.push(
+        ...next
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean)
+      );
+    } else if (arg === "--detect") {
+      opts.detect = true;
     } else if (arg === "--only") {
       const next = argv[++i];
       if (!next) throw new Error("--only requires one or more skill names");
@@ -81,6 +200,8 @@ function parseArgs(argv) {
       opts.dryRun = true;
     } else if (arg === "-l" || arg === "--list") {
       opts.list = true;
+    } else if (arg === "--list-agents") {
+      opts.listAgents = true;
     } else if (arg === "-h" || arg === "--help") {
       opts.help = true;
     } else {
@@ -110,15 +231,73 @@ function resolveSelection(requested, available) {
   return [...new Set(resolved)];
 }
 
-function resolveTargetRoot(opts) {
+function detectInstalledAgents(isGlobal) {
+  const base = isGlobal ? os.homedir() : process.cwd();
+  const detected = [];
+  for (const [id, spec] of Object.entries(AGENTS)) {
+    const marker = isGlobal
+      ? spec.detectGlobal
+      : path.dirname(spec.projectDir);
+    if (fs.existsSync(path.join(base, marker))) {
+      detected.push(id);
+    }
+  }
+  return detected.length > 0 ? detected : ["agents"];
+}
+
+function resolveTargetRoots(opts) {
   const modes = [opts.global, opts.project, Boolean(opts.dir)].filter(Boolean);
   if (modes.length > 1) {
     throw new Error("Specify only one target: --global, --project, or --dir");
   }
-  if (opts.global) return path.join(os.homedir(), ".agents", "skills");
-  if (opts.project) return path.join(process.cwd(), ".agents", "skills");
-  if (opts.dir) return opts.dir;
-  return null;
+  if (modes.length === 0) {
+    return null;
+  }
+
+  if (opts.dir) {
+    if (opts.agents.length > 0 || opts.detect) {
+      throw new Error("Cannot combine --dir with --agent or --detect");
+    }
+    return [{ label: "custom", dir: opts.dir }];
+  }
+
+  const isGlobal = opts.global;
+  const base = isGlobal ? os.homedir() : process.cwd();
+  let selectedAgentIds;
+
+  if (opts.detect || opts.agents.includes("detect")) {
+    const explicit = opts.agents.filter((a) => a !== "detect");
+    selectedAgentIds = [...detectInstalledAgents(isGlobal), ...explicit];
+  } else if (opts.agents.includes("all")) {
+    selectedAgentIds = Object.keys(AGENTS);
+  } else if (opts.agents.length > 0) {
+    selectedAgentIds = opts.agents;
+  } else {
+    selectedAgentIds = ["agents"];
+  }
+
+  // Deduplicate resolved target paths so shared dirs (e.g. .agents/skills) are copied once.
+  const byDir = new Map();
+  for (const raw of selectedAgentIds) {
+    const id = AGENT_ALIASES.get(raw);
+    if (!id) {
+      throw new Error(
+        `Unknown agent "${raw}". Run --list-agents to see supported targets.`
+      );
+    }
+    const rel = isGlobal ? AGENTS[id].globalDir : AGENTS[id].projectDir;
+    const full = path.join(base, rel);
+    if (!byDir.has(full)) {
+      byDir.set(full, [id]);
+    } else if (!byDir.get(full).includes(id)) {
+      byDir.get(full).push(id);
+    }
+  }
+
+  return [...byDir.entries()].map(([dir, ids]) => ({
+    label: ids.join("+"),
+    dir,
+  }));
 }
 
 function removeExistingPath(targetPath) {
@@ -131,7 +310,6 @@ function removeExistingPath(targetPath) {
   }
 
   if (stat.isSymbolicLink()) {
-    // On Windows, NTFS directory junctions may behave like symlinks or dirs depending on runtime.
     try {
       fs.unlinkSync(targetPath);
     } catch {
@@ -153,13 +331,18 @@ function main() {
     return;
   }
 
+  if (opts.listAgents) {
+    printAgents();
+    return;
+  }
+
   if (opts.list) {
     for (const skill of available) console.log(skill);
     return;
   }
 
-  const targetRoot = resolveTargetRoot(opts);
-  if (!targetRoot) {
+  const targets = resolveTargetRoots(opts);
+  if (!targets) {
     printHelp(available);
     return;
   }
@@ -170,33 +353,39 @@ function main() {
 
   const selected = resolveSelection(opts.only, available);
 
-  if (opts.remove) {
-    for (const skill of selected) {
-      const dest = path.join(targetRoot, skill);
-      if (opts.dryRun) {
-        console.log(`[dry-run] remove ${dest}`);
-        continue;
+  for (const target of targets) {
+    if (opts.remove) {
+      for (const skill of selected) {
+        const dest = path.join(target.dir, skill);
+        if (opts.dryRun) {
+          console.log(`[dry-run][${target.label}] remove ${dest}`);
+          continue;
+        }
+        const removed = removeExistingPath(dest);
+        console.log(
+          removed
+            ? `[${target.label}] Removed ${dest}`
+            : `[${target.label}] Not installed: ${dest}`
+        );
       }
-      const removed = removeExistingPath(dest);
-      console.log(removed ? `Removed ${dest}` : `Not installed: ${dest}`);
-    }
-    return;
-  }
-
-  if (!opts.dryRun) {
-    fs.mkdirSync(targetRoot, { recursive: true });
-  }
-
-  for (const skill of selected) {
-    const src = path.join(SKILLS_ROOT, skill);
-    const dest = path.join(targetRoot, skill);
-    if (opts.dryRun) {
-      console.log(`[dry-run] copy ${src} -> ${dest}`);
       continue;
     }
-    removeExistingPath(dest);
-    fs.cpSync(src, dest, { recursive: true, dereference: true });
-    console.log(`Installed ${skill} -> ${dest}`);
+
+    if (!opts.dryRun) {
+      fs.mkdirSync(target.dir, { recursive: true });
+    }
+
+    for (const skill of selected) {
+      const src = path.join(SKILLS_ROOT, skill);
+      const dest = path.join(target.dir, skill);
+      if (opts.dryRun) {
+        console.log(`[dry-run][${target.label}] copy ${src} -> ${dest}`);
+        continue;
+      }
+      removeExistingPath(dest);
+      fs.cpSync(src, dest, { recursive: true, dereference: true });
+      console.log(`[${target.label}] Installed ${skill} -> ${dest}`);
+    }
   }
 }
 
