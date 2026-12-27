@@ -94,7 +94,12 @@ Use narrow searches before opening implementation files:
 2. **Read contracts, not everything:** Read interfaces, schemas, route tables,
    config loaders, and entry functions only as needed to document inputs,
    outputs, invariants, and side effects.
-3. **Zero secret leakage:** Never copy real credentials, tokens, `.env` values,
+3. **Large / monolithic source files (`> ~400–500 lines` or mixed duties):** Do
+   not dump or full-read giant files at once. Scan definitions/markers first
+   (`rg` for `class`, `def`, `function`, `fn`, `func`, routes, or section
+   comments) and map **symbol + line-range anchors** (`path:Lstart-Lend`) per
+   responsibility so future sessions can read only the exact slice.
+4. **Zero secret leakage:** Never copy real credentials, tokens, `.env` values,
    or private keys into reference docs — document variable **names** and
    expected formats only.
 
@@ -120,7 +125,7 @@ Use narrow searches before opening implementation files:
 ## Technical References (`docs/`)
 - Topic router: [<docs-root>/INDEX.md](./<docs-root>/INDEX.md)
 - Open only the domain/layer doc relevant to the task before deep-reading code.
-- Sync rule: if a task changes public contracts, external providers/webhooks, required envs/infra, test suites/fixtures, or critical scripts/jobs, update only the matching doc (and `INDEX.md` if added/removed/split).
+- Sync rule: if a task changes public contracts, external providers/webhooks, required envs/infra, test suites/fixtures, or critical scripts/jobs — or introduces a **new** complex module, provider, or critical automation — update or create the matching doc (and register/update `INDEX.md`).
 <!-- ctx-atlas-refs:end -->
 ```
 
@@ -132,14 +137,20 @@ self-contained under `<docs-root>/`.
 Whenever `ctx-atlas-refs` is active during code, config, test, or script work:
 
 1. Run `git status --short` before concluding.
-2. Update **only** the affected reference file(s) (and `<docs-root>/INDEX.md` /
-   domain `INDEX.md` if a file was added, removed, renamed, or promoted to a
-   folder) whenever a change alters:
-   - Public module contracts, state transitions, or data flows.
-   - External API/provider integrations, webhooks, or error mappings.
-   - Required env vars, infra/CI pipelines, or deployment behavior.
-   - Test suite commands, shared fixtures/mocks, or prerequisites.
-   - Standalone scripts, crons, workers, migrations, or side-effect risks.
+2. **Update or create** only the affected reference file(s) (and register or
+   update `<docs-root>/INDEX.md` and domain `INDEX.md` if added, removed,
+   renamed, or promoted to a folder) whenever a change:
+   - Alters public module contracts, state transitions, or data flows.
+   - Alters external API/provider integrations, webhooks, or error mappings.
+   - Alters required env vars, infra/CI pipelines, or deployment behavior.
+   - Alters test suite commands, shared fixtures/mocks, or prerequisites.
+   - Alters standalone scripts, crons, workers, migrations, or side-effect risks.
+   - **Introduces a new** complex module/domain, external API provider, legacy
+     integration, non-trivial test harness, or critical automation not yet
+     documented (create the new doc — or promote the parent domain to a folder
+     — and register it in `INDEX.md`).
+   - Significantly shifts sections in a mapped large/monolithic source file
+     (refresh its `symbol + path:Lstart-Lend` anchors).
 3. Check whether a touched domain now spans distinct semantic contexts (new
    provider, legacy quirk, separate subdomain) or exceeded `~430 lines` /
    `~40 KB`; if so, apply [split-and-dedup.md](./references/split-and-dedup.md).
@@ -157,7 +168,10 @@ Before finishing:
    small; promoted to `modules/<domain>/INDEX.md` + derived files when split).
 3. No empty or trivial `config/`, `testing/`, or `automation/` docs were
    created.
-4. No duplicated facts across derived docs; every file path, relative link, and
-   symbol pointer resolves on disk, and no secret values were written.
-5. If root `AGENTS.md` existed, only the `<!-- ctx-atlas-refs:start/end -->`
+4. No duplicated facts across derived docs; every file path, relative link,
+   symbol pointer, and large-file line-range anchor resolves on disk, and no
+   secret values were written.
+5. Any **new** complex module, external provider, or critical automation added
+   during the task has a reference doc registered in `INDEX.md`.
+6. If root `AGENTS.md` existed, only the `<!-- ctx-atlas-refs:start/end -->`
    block was added/updated (and manual text was never moved without approval).

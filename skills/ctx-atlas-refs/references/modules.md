@@ -40,6 +40,14 @@ loose across `<docs-root>/`.
    - Cross-domain context lives in the domain hub (`INDEX.md`); derived files
      never recopy sibling logic. See [split-and-dedup.md](./split-and-dedup.md)
      when splitting oversized files.
+5. **Large / Monolithic Source Files (`> ~400–500 lines` or mixed duties):**
+   - Never force future sessions to read a 1,500-line file end-to-end.
+   - Scan definitions/section markers (`rg`) and record a compact **Line-Range
+     Anchor Map** pairing **symbol name + approximate line span**
+     (`path:Lstart-Lend` + `SymbolName`) for each responsibility inside the file.
+   - Pairing the symbol with the range prevents silent drift if lines shift
+     later; refresh line spans only when structural edits move sections
+     materially.
 
 ## Standard Section Layout (`<docs-root>/modules/<domain>.md` or `<domain>/<topic>.md`)
 
@@ -54,6 +62,12 @@ loose across `<docs-root>/`.
 | File | Symbol / Export | Role |
 | :--- | :--- | :--- |
 | `<path/to/file>` | `<ClassOrFn>` | `<responsibility>` |
+
+## Large-File Section Map *(only when a core file exceeds ~400–500 lines)*
+
+| File & Range | Anchor Symbol / Marker | Responsibility |
+| :--- | :--- | :--- |
+| `<path/to/monolith.ext:L1-L240>` | `<validatePayload / Auth block>` | `<input validation & guards>` |
 
 ## Core Flow (Inputs -> Side Effects -> Outputs)
 
